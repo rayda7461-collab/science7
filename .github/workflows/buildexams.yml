@@ -1,0 +1,35 @@
+name: Build APK Exams
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'exams.zip'
+      - '.github/workflows/buildexams.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q exams.zip -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build signed release APK
+        working-directory: src/exams-project
+        run: gradle assembleRelease --no-daemon
+      - name: Rename APK
+        run: cp src/exams-project/app/build/outputs/apk/release/app-release.apk exams.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apkE-${{ github.run_number }}
+          name: Exams APK ${{ github.run_number }}
+          files: exams.apk
