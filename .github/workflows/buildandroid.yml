@@ -1,0 +1,47 @@
+name: Build APK android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'android.zip'
+      - '.github/workflows/buildandroid.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q android.zip -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build APK
+        run: |
+          SETTINGS=$(find src -name 'settings.gradle*' | head -n 1)
+          DIR=$(dirname "$SETTINGS")
+          echo "Project folder: $DIR"
+          cd "$DIR"
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
+      - name: Collect APK
+        run: |
+          APK=$(find src -path '*outputs/apk*' -name '*.apk' | head -n 1)
+          echo "APK: $APK"
+          cp "$APK" android.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apkA-${{ github.run_number }}
+          name: Android APK ${{ github.run_number }}
+          files: android.apk
