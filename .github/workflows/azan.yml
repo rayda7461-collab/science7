@@ -1,0 +1,26 @@
+name: Build Prayer APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: unzip -o prayer-app.zip -d prayer
+      - name: Add adhan audio inside the app
+        run: |
+          i=1
+          for n in adhan suhoor; do
+            out=prayer/app/src/main/assets/$n.mp3
+            if [ -f $n.mp3 ]; then cp $n.mp3 $out
+            else curl -fL --retry 3 -o $out https://www.islamcan.com/audio/adhan/azan$i.mp3
+            fi
+            test $(stat -c %s $out) -gt 100000
+            i=2
+          done
+      - run: gradle -p prayer assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: prayer-apk, path: prayer/app/build/outputs/apk/debug/app-debug.apk }
