@@ -9,7 +9,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: unzip -o prayer-app.zip -d prayer
+      - run: unzip -o "prayer-app (1).zip" -d prayer && test -f prayer/app/src/main/java/com/faisal/prayer/Alarms.java
       - name: Add adhan audio inside the app
         run: |
           i=1
